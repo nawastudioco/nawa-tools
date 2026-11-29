@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nawa Studio Tools — Arabic text &amp; date utilities</title>
+<meta name="description" content="Free browser tools for Arabic and English text: remove tashkeel, convert Arabic-Indic digits, count words, and convert between Hijri and Gregorian dates. Runs offline, nothing is uploaded.">
+<style>
+  :root{
+    --ink:#16181d; --paper:#f7f6f3; --line:#dcd8d0; --muted:#6a6a72;
+    --accent:#1f4d3f; --card:#ffffff;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--paper); color:var(--ink);
+    font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans Arabic",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  header{border-bottom:1px solid var(--line);background:var(--card)}
+  .wrap{max-width:880px;margin:0 auto;padding:0 20px}
+  .bar{display:flex;align-items:center;gap:12px;height:64px}
+  .mark{width:28px;height:28px;border:2px solid var(--ink);border-radius:50%;position:relative;flex:0 0 auto}
+  .mark:before,.mark:after{content:"";position:absolute;background:var(--ink)}
+  .mark:before{left:50%;top:-6px;width:2px;height:40px;transform:translateX(-1px)}
+  .mark:after{top:50%;left:-6px;height:2px;width:40px;transform:translateY(-1px)}
+  .brand{font-weight:650;letter-spacing:.01em}
+  .brand small{display:block;font-weight:400;color:var(--muted);font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+  h1{font-size:30px;line-height:1.2;margin:36px 0 8px;font-weight:680;letter-spacing:-.01em}
+  .lede{color:var(--muted);margin:0 0 28px;max-width:60ch}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin:0 0 18px}
+  .card h2{font-size:17px;margin:0 0 4px;font-weight:650}
+  .card p.hint{color:var(--muted);font-size:14px;margin:0 0 14px}
+  textarea,input[type=text],input[type=number],select{
+    width:100%;font:inherit;color:inherit;background:var(--paper);
+    border:1px solid var(--line);border-radius:8px;padding:10px 12px;
+  }
+  textarea{min-height:120px;resize:vertical}
+  textarea:focus,input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+  .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  button{
+    font:inherit;font-weight:560;cursor:pointer;border:1px solid var(--ink);background:var(--ink);color:#fff;
+    padding:9px 14px;border-radius:8px;
+  }
+  button.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+  button:hover{opacity:.9}
+  .out{margin-top:12px;border:1px dashed var(--line);border-radius:8px;padding:10px 12px;background:var(--paper);
+       white-space:pre-wrap;word-break:break-word;min-height:44px;font-size:15px}
+  .stats{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;color:var(--muted);font-size:14px}
+  .stats b{color:var(--ink);font-weight:650}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  label.f{display:block;font-size:13px;color:var(--muted);margin:0 0 4px}
+  footer{border-top:1px solid var(--line);margin-top:36px;padding:22px 0 44px;color:var(--muted);font-size:14px}
+  .rtl{direction:rtl;text-align:right}
+  .sw{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+  .sw button{border-color:var(--line);background:transparent;color:var(--muted);padding:6px 11px;font-size:14px;border-radius:999px}
+  .sw button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .err{color:#8a2020}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <div class="mark" aria-hidden="true"></div>
+    <div class="brand">Nawa Studio<small>Tools</small></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <h1>Small tools for Arabic and English text</h1>
+  <p class="lede">Everything here runs inside your browser. Nothing you type is uploaded, stored or sent anywhere, and there is no account to make.</p>
+
+  <section class="card">
+    <h2>Arabic text cleaner</h2>
+    <p class="hint">Paste Arabic text to strip diacritics, normalise letters, or convert numerals.</p>
+    <textarea id="ar" class="rtl" placeholder="الصق النص العربي هنا…"></textarea>
+    <div class="row">
+      <button data-act="tashkeel">Remove tashkeel</button>
+      <button data-act="tatweel">Remove tatweel</button>
+      <button data-act="norm">Normalise letters (أ إ آ ← ا)</button>
+      <button class="ghost" data-act="to-ar">Digits → ٠١٢٣</button>
+      <button class="ghost" data-act="to-en">Digits → 0123</button>
+      <button class="ghost" data-act="clear">Clear</button>
+    </div>
+    <div class="out rtl" id="arOut" aria-live="polite"></div>
+    <div class="stats" id="arStats"></div>
+  </section>
+
+  <section class="card">
+    <h2>Word and character count</h2>
+    <p class="hint">Works for both scripts. Counts Arabic and Latin words the same way.</p>
+    <textarea id="cnt" placeholder="Type or paste text…"></textarea>
+    <div class="stats" id="cntStats">
+      <span>Words <b id="cW">0</b></span>
+      <span>Characters <b id="cC">0</b></span>
+      <span>Without spaces <b id="cN">0</b></span>
+      <span>Lines <b id="cL">0</b></span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Hijri ↔ Gregorian date converter</h2>
+    <p class="hint">Uses the Umm al-Qura calendar. Both directions, in your browser.</p>
+    <div class="sw" role="group" aria-label="Direction">
+      <button id="dG2H" aria-pressed="true">Gregorian → Hijri</button>
+      <button id="dH2G" aria-pressed="false">Hijri → Gregorian</button>
+    </div>
+    <div class="grid" id="gFields">
+      <div><label class="f" for="gy">Year</label><input id="gy" type="number" value="2026"></div>
+      <div><label class="f" for="gm">Month</label><input id="gm" type="number" min="1" max="12" value="11"></div>
+      <div><label class="f" for="gd">Day</label><input id="gd" type="number" min="1" max="31" value="29"></div>
+    </div>
+    <div class="grid" id="hFields" style="display:none">
+      <div><label class="f" for="hy">Hijri year</label><input id="hy" type="number" value="1448"></div>
+      <div><label class="f" for="hm">Hijri month</label><input id="hm" type="number" min="1" max="12" value="6"></div>
+      <div><label class="f" for="hd">Hijri day</label><input id="hd" type="number" min="1" max="30" value="18"></div>
+    </div>
+    <div class="row"><button id="conv">Convert</button></div>
+    <div class="out" id="dateOut" aria-live="polite"></div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    Nawa Studio Tools. No accounts, no uploads, no tracking, no cookies. Free to use.
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+  var TASHKEEL = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
+
+  function stripTashkeel(s){ return s.replace(TASHKEEL, ""); }
+  function stripTatweel(s){ return s.replace(/\u0640/g, ""); }
+  function normalise(s){ return s.replace(/[\u0622\u0623\u0625]/g, "\u0627").replace(/\u0649/g, "\u064A"); }
+  function toArabicDigits(s){ return s.replace(/[0-9]/g, function(d){ return AR_DIGITS[+d]; }); }
+  function toEnglishDigits(s){
+    return s.replace(/[\u0660-\u0669]/g, function(d){ return String(d.charCodeAt(0) - 0x0660); })
+            .replace(/[\u06F0-\u06F9]/g, function(d){ return String(d.charCodeAt(0) - 0x06F0); });
+  }
+  function words(s){ var t = s.trim(); return t ? t.split(/\s+/).length : 0; }
+
+  var ar = document.getElementById("ar"), arOut = document.getElementById("arOut"),
+      arStats = document.getElementById("arStats");
+
+  function renderAr(){
+    arStats.innerHTML = "";
+  }
+  document.querySelectorAll("[data-act]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var act = b.getAttribute("data-act"), v = ar.value;
+      if (act === "clear"){ ar.value = ""; arOut.textContent = ""; arStats.textContent = ""; return; }
+      var out = v;
+      if (act === "tashkeel") out = stripTashkeel(v);
+      if (act === "tatweel") out = stripTatweel(v);
+      if (act === "norm") out = normalise(v);
+      if (act === "to-ar") out = toArabicDigits(v);
+      if (act === "to-en") out = toEnglishDigits(v);
+      arOut.textContent = out;
+      arStats.textContent = out.trim() ? words(out) + " words · " + out.replace(/\s/g,"").length + " letters" : "";
+    });
+  });
+
+  var cnt = document.getElementById("cnt");
+  function count(){
+    var v = cnt.value;
+    document.getElementById("cW").textContent = words(v);
+    document.getElementById("cC").textContent = v.length;
+    document.getElementById("cN").textContent = v.replace(/\s/g,"").length;
+    document.getElementById("cL").textContent = v ? v.split(/\r\n|\r|\n/).length : 0;
+  }
+  cnt.addEventListener("input", count);
+
+  // ---- date conversion (Umm al-Qura via Intl) ----
+  var fmt = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura", {
+    day:"numeric", month:"numeric", year:"numeric", timeZone:"UTC"
+  });
+  var MONTHS = ["Muharram","Safar","Rabi al-Awwal","Rabi al-Thani","Jumada al-Ula","Jumada al-Akhirah",
+                "Rajab","Sha'ban","Ramadan","Shawwal","Dhul Qa'dah","Dhul Hijjah"];
+
+  function hijriOf(date){
+    var parts = fmt.formatToParts(date), o = {};
+    parts.forEach(function(p){ if (p.type !== "literal") o[p.type] = p.value; });
+    return { y: +o.year, m: +o.month, d: +o.day };
+  }
+  function g2h(y, m, d){
+    var dt = new Date(Date.UTC(y, m-1, d));
+    if (isNaN(dt) || dt.getUTCMonth() !== m-1 || dt.getUTCDate() !== d) return null;
+    return { date: dt, h: hijriOf(dt) };
+  }
+  function h2g(hy, hm, hd){
+    // estimate, then correct with a bounded scan
+    var est = Math.round((hy - 1) * 354.367) + Math.round((hm - 1) * 29.5) + hd + Date.UTC(622, 6, 16)/86400000;
+    var base = new Date(est * 86400000);
+    for (var off = -4; off <= 4; off++){
+      var cand = new Date(base.getTime() + off * 86400000);
+      var h = hijriOf(cand);
+      if (h.y === hy && h.m === hm && h.d === hd) return cand;
+    }
+    // wider sweep (month length / leap drift)
+    for (var off2 = -40; off2 <= 40; off2++){
+      var c2 = new Date(base.getTime() + off2 * 86400000);
+      var h2 = hijriOf(c2);
+      if (h2.y === hy && h2.m === hm && h2.d === hd) return c2;
+    }
+    return null;
+  }
+  function gLabel(dt){
+    return dt.toLocaleDateString("en-GB", {weekday:"long", day:"numeric", month:"long", year:"numeric", timeZone:"UTC"});
+  }
+  function hLabel(h){
+    return h.d + " " + MONTHS[h.m-1] + " " + h.y + " AH";
+  }
+
+  var dirG = true, out = document.getElementById("dateOut");
+  var g2hBtn = document.getElementById("dG2H"), h2gBtn = document.getElementById("dH2G");
+  function setDir(g){
+    dirG = g;
+    g2hBtn.setAttribute("aria-pressed", g ? "true" : "false");
+    h2gBtn.setAttribute("aria-pressed", g ? "false" : "true");
+    document.getElementById("gFields").style.display = g ? "" : "none";
+    document.getElementById("hFields").style.display = g ? "none" : "";
+    out.textContent = "";
+  }
+  g2hBtn.addEventListener("click", function(){ setDir(true); });
+  h2gBtn.addEventListener("click", function(){ setDir(false); });
+
+  document.getElementById("conv").addEventListener("click", function(){
+    out.className = "out";
+    if (dirG){
+      var y = +document.getElementById("gy").value, m = +document.getElementById("gm").value, d = +document.getElementById("gd").value;
+      var r = g2h(y, m, d);
+      if (!r){ out.className = "out err"; out.textContent = "That Gregorian date does not exist. Check the day and month."; return; }
+      out.textContent = gLabel(r.date) + "\n= " + hLabel(r.h) + "  (Umm al-Qura)";
+    } else {
+      var hy = +document.getElementById("hy").value, hm = +document.getElementById("hm").value, hd = +document.getElementById("hd").value;
+      if (hm < 1 || hm > 12 || hd < 1 || hd > 30){ out.className = "out err"; out.textContent = "Hijri month is 1–12 and day is 1–30."; return; }
+      var g = h2g(hy, hm, hd);
+      if (!g){ out.className = "out err"; out.textContent = "No matching Gregorian date found for that Hijri date."; return; }
+      out.textContent = hLabel({y:hy,m:hm,d:hd}) + "\n= " + gLabel(g) + "  (Umm al-Qura)";
+    }
+  });
+
+  count();
+})();
+</script>
+</body>
+</html>
